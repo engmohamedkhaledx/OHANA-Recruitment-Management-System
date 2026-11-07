@@ -1,0 +1,3 @@
+"use client";
+import AppShell from "@/components/AppShell";
+export default function Page(){return <AppShell><div className="mb-7"><p className="text-xs tracking-[.2em] text-[#8f172b] font-bold mb-2">WORKSPACE</p><h1 className="text-3xl font-semibold">Departments</h1><p className="text-sm text-neutral-500 mt-2">Department-level applicant and selection overview.</p></div><div className="bg-white border border-[#ece8e5] rounded-2xl p-8"><p className="font-semibold">Database foundation is ready.</p><p className="text-sm text-neutral-500 mt-2">This module is scaffolded for the next implementation pass. Access is enforced by Supabase Row Level Security, not by hiding interface elements.</p></div></AppShell>}
