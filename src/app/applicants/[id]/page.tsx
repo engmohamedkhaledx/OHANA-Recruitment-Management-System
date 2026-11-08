@@ -30,6 +30,7 @@ export default function ApplicantDetailPage() {
 	const [status, setStatus] = useState<ApplicantStatus>("new");
 	const [interviews, setInterviews] = useState<any[]>([]);
 	const [attachments, setAttachments] = useState<any[]>([]);
+	const [attachmentsError, setAttachmentsError] = useState("");
 	const [members, setMembers] = useState<any[]>([]);
 	const [selectedPanelists, setSelectedPanelists] = useState<string[]>([]);
 	const [role, setRole] = useState<AppRole | null>(null);
@@ -45,6 +46,7 @@ export default function ApplicantDetailPage() {
 	const loadApplicant = useCallback(async () => {
 		setLoading(true);
 		setError("");
+		setAttachmentsError("");
 		try {
 			const db = supabaseBrowser();
 			const { data: { user }, error: userError } = await db.auth.getUser();
@@ -60,13 +62,17 @@ export default function ApplicantDetailPage() {
 			if (applicantError) throw new Error(applicantError.message);
 			if (!applicantData) throw new Error("Applicant not found or your account does not have access.");
 			if (interviewError) throw new Error(interviewError.message);
-			if (attachmentError) throw new Error(attachmentError.message);
 			if (profileError) throw new Error(profileError.message);
 			setApplicant(applicantData);
 			setNotes(applicantData.internal_notes ?? "");
 			setStatus(applicantData.status);
 			setInterviews(interviewData ?? []);
 			setAttachments(attachmentData ?? []);
+			if (attachmentError) {
+				setAttachmentsError(attachmentError.message.includes("applicant_attachments")
+					? "Attachments are not configured yet. Apply supabase/migrations/0005_applicant_attachments.sql in Supabase."
+					: attachmentError.message);
+			}
 			setRole(profile?.role ?? null);
 
 			if (managementRoles.includes(profile?.role)) {
@@ -239,7 +245,8 @@ export default function ApplicantDetailPage() {
 					</section>
 
 					<section className="border-y border-[#ece8e5] bg-white py-6">
-						<div className="mb-4 flex items-center justify-between"><h2 className="font-semibold">Attachments</h2>{isManager && <form onSubmit={uploadAttachment} className="flex items-center gap-2"><label className="flex cursor-pointer items-center gap-2 rounded-lg border border-neutral-200 px-3 py-2 text-xs font-medium"><FileUp size={15}/>Add file<input required name="attachment" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" className="sr-only"/></label><button disabled={busy} className="rounded-lg bg-[#8f172b] px-3 py-2 text-xs font-semibold text-white disabled:opacity-60">Upload</button></form>}</div>
+						<div className="mb-4 flex items-center justify-between"><h2 className="font-semibold">Attachments</h2>{isManager && !attachmentsError && <form onSubmit={uploadAttachment} className="flex items-center gap-2"><label className="flex cursor-pointer items-center gap-2 rounded-lg border border-neutral-200 px-3 py-2 text-xs font-medium"><FileUp size={15}/>Add file<input required name="attachment" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" className="sr-only"/></label><button disabled={busy} className="rounded-lg bg-[#8f172b] px-3 py-2 text-xs font-semibold text-white disabled:opacity-60">Upload</button></form>}</div>
+						{attachmentsError && <p role="alert" className="mb-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{attachmentsError}</p>}
 						<p className="mb-3 text-xs text-neutral-500">Private files only. PDF, JPG, PNG or WebP, up to 10 MB.</p>
 						{attachments.length === 0 ? <p className="text-sm text-neutral-500">No attachments.</p> : <ul className="divide-y divide-neutral-100">{attachments.map((attachment) => <li key={attachment.id} className="flex items-center justify-between gap-3 py-3"><button onClick={() => void openAttachment(attachment.storage_path)} className="flex min-w-0 items-center gap-2 text-left text-sm font-medium text-[#8f172b]"><Download size={15}/><span className="truncate">{attachment.file_name}</span></button><span className="shrink-0 text-xs text-neutral-400">{Math.ceil(attachment.size_bytes / 1024)} KB</span>{isManager && <button aria-label={`Remove ${attachment.file_name}`} onClick={() => void removeAttachment(attachment)} className="shrink-0 p-1 text-neutral-400 hover:text-red-700"><Trash2 size={15}/></button>}</li>)}</ul>}
 					</section>

@@ -64,3 +64,5 @@ using (
       and public.can_access_applicant(a.id)
   )
 );
+
+notify pgrst, 'reload schema';
