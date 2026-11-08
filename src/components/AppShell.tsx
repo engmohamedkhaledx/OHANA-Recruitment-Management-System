@@ -44,7 +44,7 @@ export default function AppShell({children}:{children:React.ReactNode}) {
      const {error:signOutError}=await withTimeout(db.auth.signOut());
      if(signOutError)throw new Error(signOutError.message);
      redirecting=true;
-     router.replace("/login");
+     router.replace("/login?reason=inactive");
      return;
     }
 
