@@ -55,7 +55,7 @@ export default function Login() {
 		<section className="flex items-center justify-center p-8">
 			<form onSubmit={submit} className="w-full max-w-md">
 				<div className="text-[#8f172b] text-xs font-bold tracking-[.2em] mb-3">OHANA RECRUITMENT</div>
-				<h2 className="text-3xl font-semibold">Welcome back</h2>
+				<h2 className="text-2xl font-semibold sm:text-3xl">Welcome back</h2>
 				<p className="text-sm text-neutral-500 mt-2 mb-9">Sign in to access your recruitment workspace.</p>
 
 				<label htmlFor="email" className="block text-sm font-medium mb-2">Email address</label>

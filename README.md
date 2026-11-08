@@ -12,7 +12,7 @@ A Next.js + Supabase recruitment workspace for OHANA 2026/2027.
 - Invitation-first authentication (no public registration)
 
 ## Important deployment status
-This is a deployable application foundation, not a live hosted service. It requires a Supabase project, environment configuration, database migrations, initial administrator setup, and production verification before real recruitment data is used. Interviews, Departments and Reports remain scaffolded. Team invitations are available only to an active super admin.
+This is a deployable application foundation, not a live hosted service. It requires a Supabase project, environment configuration, database migrations, initial administrator setup, and production verification before real recruitment data is used. Department summaries and recruitment reports use the application's existing applicant, interview, and evaluation data.
 
 ## Local setup
 1. Install Node.js 20.9+.
@@ -45,7 +45,9 @@ The import uses `application_id` as a unique key and ignores duplicates, so re-r
 - `department_head`: department-scoped applicant visibility (based on preferred/second-choice department)
 - `interviewer`: assigned panel and own evaluation access
 
-Team invitations and role assignment are handled by server-only routes that verify the caller is an active super admin. The service-role key must remain server-side. Existing accounts' roles are not editable from the UI; update them only through an authorized administrative procedure.
+Navigation is limited by role: super admins and presidents can access all sections; vice presidents and HR can access Overview, Applicants, Interviews, Departments, and Reports; department heads and interviewers can access Overview, Applicants, Interviews, and Departments. Presidents can view the team roster, while only super admins can invite, create, or change team accounts. Department and report totals use only records visible to the signed-in account under Supabase Row Level Security.
+
+Team invitations and role assignment are handled by server-only routes that verify the caller is an active super admin. A super admin can either send an email invitation or provide an initial password when creating a new account; share any initial password with the user through a secure channel. The service-role key must remain server-side. Existing accounts' roles are not editable from the UI; update them only through an authorized administrative procedure.
 
 ## Panel interview data model
 Each interview belongs to one applicant. `interview_panelists` assigns multiple interviewers to the same interview. Each panelist submits one evaluation with six 1–10 criteria, strengths, weaknesses, notes and a recommendation. Unique constraints prevent duplicate panel assignments and duplicate evaluations per interviewer/interview.

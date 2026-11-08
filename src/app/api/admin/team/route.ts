@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { hasSameOrigin, inviteAccount, isAppRole, requireSuperAdmin } from "@/lib/supabase-admin";
+import { hasSameOrigin, inviteAccount, isAppRole, requireTeamAccess } from "@/lib/supabase-admin";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-	const access = await requireSuperAdmin();
+	const access = await requireTeamAccess(["super_admin", "president"]);
 	if (access.response) return access.response;
 
 	const [profilesResult, departmentsResult, usersResult] = await Promise.all([
@@ -30,7 +30,7 @@ export async function GET() {
 		department_name: profile.department_id ? departmentById.get(profile.department_id) ?? null : null,
 	}));
 
-	return NextResponse.json({ members, departments: departmentsResult.data }, { headers: { "Cache-Control": "no-store" } });
+	return NextResponse.json({ members, departments: departmentsResult.data, canManage: access.role === "super_admin" }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: Request) {
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
 		return NextResponse.json({ error: "Cross-origin requests are not allowed." }, { status: 403 });
 	}
 
-	const access = await requireSuperAdmin();
+	const access = await requireTeamAccess();
 	if (access.response) return access.response;
 
 	const body = await request.json().catch(() => null);
@@ -46,9 +46,16 @@ export async function POST(request: Request) {
 	const fullName = typeof body?.fullName === "string" ? body.fullName.trim() : "";
 	const role = isAppRole(body?.role) ? body.role : null;
 	const departmentId = typeof body?.departmentId === "string" ? body.departmentId : null;
+	const password = typeof body?.password === "string" && body.password.length > 0 ? body.password : undefined;
 
 	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
 		return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
+	}
+	if (body?.password !== undefined && typeof body.password !== "string") {
+		return NextResponse.json({ error: "The initial password must be text." }, { status: 400 });
+	}
+	if (password && (password.length < 8 || Buffer.byteLength(password, "utf8") > 72)) {
+		return NextResponse.json({ error: "Initial passwords must be at least 8 characters and no more than 72 bytes." }, { status: 400 });
 	}
 	if (!fullName || fullName.length > 120) {
 		return NextResponse.json({ error: "Enter a name between 1 and 120 characters." }, { status: 400 });
@@ -72,13 +79,16 @@ export async function POST(request: Request) {
 		assignedDepartmentId = department.id;
 	}
 
-	const result = await inviteAccount(access.admin, { email, fullName, role, departmentId: assignedDepartmentId });
+	const result = await inviteAccount(access.admin, { email, fullName, role, departmentId: assignedDepartmentId, password });
 	if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
 	return NextResponse.json({
-		message: result.invited ? "Invitation sent." : "Existing account role updated.",
+		message: result.createdWithPassword
+			? "Account created with the initial password. Share the password with the user through a secure channel."
+			: result.invited ? "Invitation sent." : "Existing account role updated.",
 		userId: result.userId,
 		invited: result.invited,
-	}, { status: result.invited ? 201 : 200 });
+		createdWithPassword: result.createdWithPassword,
+	}, { status: result.invited || result.createdWithPassword ? 201 : 200 });
 }
 
 export async function PATCH(request: Request) {
@@ -86,7 +96,7 @@ export async function PATCH(request: Request) {
 		return NextResponse.json({ error: "Cross-origin requests are not allowed." }, { status: 403 });
 	}
 
-	const access = await requireSuperAdmin();
+	const access = await requireTeamAccess();
 	if (access.response) return access.response;
 
 	const body = await request.json().catch(() => null);

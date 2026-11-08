@@ -222,38 +222,38 @@ export default function ApplicantDetailPage() {
 	}
 
 	return <AppShell>
-		<div className="mb-6"><Link href="/applicants" className="inline-flex items-center gap-2 text-sm text-neutral-500 hover:text-neutral-900"><ArrowLeft size={16}/>Applicants</Link></div>
+		<div className="mb-5 sm:mb-6"><Link href="/applicants" className="inline-flex items-center gap-2 text-sm text-neutral-500 hover:text-neutral-900"><ArrowLeft size={16}/>Applicants</Link></div>
 		{error && <div role="alert" className="mb-5 rounded-lg bg-red-50 p-4 text-sm text-red-800">{error}</div>}
 		{message && <div role="status" className="mb-5 rounded-lg bg-green-50 p-4 text-sm text-green-800">{message}</div>}
 		{loading ? <p className="py-16 text-center text-sm text-neutral-500">Loading applicant…</p> : applicant ? <>
-			<header className="mb-8 flex flex-wrap items-start justify-between gap-5">
-				<div><p className="mb-2 text-xs font-bold tracking-[.2em] text-[#8f172b]">APPLICANT PROFILE</p><h1 className="text-3xl font-semibold">{applicant.full_name}</h1><p className="mt-2 text-sm text-neutral-500">{applicant.email ?? "No email"} · {applicant.phone ?? "No phone"}</p></div>
+			<header className="mb-6 flex flex-wrap items-start justify-between gap-4 sm:mb-8 sm:gap-5">
+				<div className="min-w-0"><p className="mb-2 text-xs font-bold tracking-[.2em] text-[#8f172b]">APPLICANT PROFILE</p><h1 className="break-words text-2xl font-semibold sm:text-3xl">{applicant.full_name}</h1><p className="mt-2 break-words text-sm text-neutral-500">{applicant.email ?? "No email"} · {applicant.phone ?? "No phone"}</p></div>
 				{isManager && <label className="text-sm font-medium">Status<select value={status} onChange={(event) => setStatus(event.target.value as ApplicantStatus)} className="ml-3 rounded-lg border border-neutral-200 bg-white px-3 py-2">{Object.entries(STATUS_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>}
 			</header>
 
-			<div className="grid gap-8 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,.65fr)]">
-				<div className="space-y-8">
-					<section className="border-y border-[#ece8e5] bg-white py-6">
+			<div className="grid min-w-0 gap-5 sm:gap-8 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,.65fr)]">
+				<div className="min-w-0 space-y-5 sm:space-y-8">
+					<section className="rounded-2xl border border-[#ece8e5] bg-white p-4 sm:p-6">
 						<h2 className="mb-5 font-semibold">Application details</h2>
 						<dl className="grid gap-x-6 gap-y-5 sm:grid-cols-2">{[["Application ID", applicant.application_id], ["University ID", applicant.university_id], ["Faculty", applicant.faculty], ["Level", applicant.level], ["First choice", applicant.preferred_department], ["Second choice", applicant.second_choice_department], ["Previous experience", applicant.previous_experience], ["Submitted", applicant.source_created_at]].map(([label, value]) => <div key={label}><dt className="text-xs text-neutral-500">{label}</dt><dd className="mt-1 whitespace-pre-wrap text-sm">{value || "—"}</dd></div>)}</dl>
 						{applicant.why_join && <div className="mt-5 border-t border-neutral-100 pt-4"><p className="text-xs text-neutral-500">Why join OHANA</p><p className="mt-1 whitespace-pre-wrap text-sm">{applicant.why_join}</p></div>}
 					</section>
 
-					<section className="border-y border-[#ece8e5] bg-white py-6">
+					<section className="rounded-2xl border border-[#ece8e5] bg-white p-4 sm:p-6">
 						<h2 className="mb-4 font-semibold">Internal notes</h2>
 						{isManager ? <form onSubmit={saveApplicant}><textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={5} maxLength={10000} className="w-full rounded-lg border border-neutral-200 p-3 text-sm outline-none focus:border-[#8f172b]" placeholder="Recruitment notes…"/><button disabled={busy} className="mt-3 rounded-lg bg-[#8f172b] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60">Save notes and status</button></form> : <p className="whitespace-pre-wrap text-sm text-neutral-600">{notes || "No internal notes."}</p>}
 					</section>
 
-					<section className="border-y border-[#ece8e5] bg-white py-6">
-						<div className="mb-4 flex items-center justify-between"><h2 className="font-semibold">Attachments</h2>{isManager && !attachmentsError && <form onSubmit={uploadAttachment} className="flex items-center gap-2"><label className="flex cursor-pointer items-center gap-2 rounded-lg border border-neutral-200 px-3 py-2 text-xs font-medium"><FileUp size={15}/>Add file<input required name="attachment" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" className="sr-only"/></label><button disabled={busy} className="rounded-lg bg-[#8f172b] px-3 py-2 text-xs font-semibold text-white disabled:opacity-60">Upload</button></form>}</div>
+					<section className="rounded-2xl border border-[#ece8e5] bg-white p-4 sm:p-6">
+						<div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">Attachments</h2>{isManager && !attachmentsError && <form onSubmit={uploadAttachment} className="flex items-center gap-2"><label className="flex cursor-pointer items-center gap-2 rounded-lg border border-neutral-200 px-3 py-2 text-xs font-medium"><FileUp size={15}/>Add file<input required name="attachment" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" className="sr-only"/></label><button disabled={busy} className="rounded-lg bg-[#8f172b] px-3 py-2 text-xs font-semibold text-white disabled:opacity-60">Upload</button></form>}</div>
 						{attachmentsError && <p role="alert" className="mb-3 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{attachmentsError}</p>}
 						<p className="mb-3 text-xs text-neutral-500">Private files only. PDF, JPG, PNG or WebP, up to 10 MB.</p>
 						{attachments.length === 0 ? <p className="text-sm text-neutral-500">No attachments.</p> : <ul className="divide-y divide-neutral-100">{attachments.map((attachment) => <li key={attachment.id} className="flex items-center justify-between gap-3 py-3"><button onClick={() => void openAttachment(attachment.storage_path)} className="flex min-w-0 items-center gap-2 text-left text-sm font-medium text-[#8f172b]"><Download size={15}/><span className="truncate">{attachment.file_name}</span></button><span className="shrink-0 text-xs text-neutral-400">{Math.ceil(attachment.size_bytes / 1024)} KB</span>{isManager && <button aria-label={`Remove ${attachment.file_name}`} onClick={() => void removeAttachment(attachment)} className="shrink-0 p-1 text-neutral-400 hover:text-red-700"><Trash2 size={15}/></button>}</li>)}</ul>}
 					</section>
 				</div>
 
-				<aside className="space-y-8">
-					{isManager && <section className="border-y border-[#ece8e5] bg-white py-6">
+				<aside className="min-w-0 space-y-5 sm:space-y-8">
+					{isManager && <section className="rounded-2xl border border-[#ece8e5] bg-white p-4 sm:p-6">
 						<h2 className="mb-4 font-semibold">Schedule interview</h2>
 						<form onSubmit={scheduleInterview} className="space-y-3">
 							<label className="block text-xs font-medium">Interview title<input required maxLength={120} value={interviewDraft.title} onChange={(event) => setInterviewDraft({ ...interviewDraft, title: event.target.value })} className="mt-1.5 w-full rounded-lg border border-neutral-200 px-3 py-2.5 text-sm"/></label>
@@ -267,7 +267,7 @@ export default function ApplicantDetailPage() {
 						</form>
 					</section>}
 
-					<section className="border-y border-[#ece8e5] bg-white py-6">
+					<section className="rounded-2xl border border-[#ece8e5] bg-white p-4 sm:p-6">
 						<h2 className="mb-4 font-semibold">Interview history</h2>
 						{interviews.length === 0 ? <p className="text-sm text-neutral-500">No interviews scheduled.</p> : <div className="space-y-5">{interviews.map((interview) => {
 							const myEvaluation = interview.evaluations?.find((item: any) => item.interviewer_id === userId);

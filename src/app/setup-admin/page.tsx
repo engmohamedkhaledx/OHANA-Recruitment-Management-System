@@ -49,17 +49,17 @@ export default function SetupAdminPage() {
 	return <main className="min-h-screen bg-[#f7f5f3] px-5 py-12">
 		<div className="mx-auto max-w-lg">
 			<p className="text-xs font-bold tracking-[.2em] text-[#8f172b]">OHANA RECRUITMENT</p>
-			<h1 className="mt-3 text-3xl font-semibold">Initial super admin</h1>
+			<h1 className="mt-3 text-2xl font-semibold sm:text-3xl">Initial super admin</h1>
 			<p className="mt-2 text-sm text-neutral-500">Create the first trusted administrator by invitation.</p>
 
 			{available === null && <p className="mt-8 text-sm text-neutral-500">Checking setup status…</p>}
-			{available === false && <section className="mt-8 rounded-xl border border-[#ece8e5] bg-white p-6">
+			{available === false && <section className="mt-8 rounded-xl border border-[#ece8e5] bg-white p-4 sm:p-6">
 				<p className="font-semibold">Initial setup is unavailable or already complete.</p>
 				<p className="mt-2 text-sm text-neutral-500">Sign in with an existing super admin to invite more accounts.</p>
 				<Link href="/login" className="mt-5 inline-flex rounded-lg bg-[#8f172b] px-4 py-2.5 text-sm font-semibold text-white">Go to sign in</Link>
 			</section>}
 
-			{available && <form onSubmit={submit} className="mt-8 space-y-4 rounded-xl border border-[#ece8e5] bg-white p-6">
+			{available && <form onSubmit={submit} className="mt-8 space-y-4 rounded-xl border border-[#ece8e5] bg-white p-4 sm:p-6">
 				<label className="block text-sm font-medium">Administrator name
 					<input required maxLength={120} value={fullName} onChange={(event) => setFullName(event.target.value)} className="mt-2 w-full rounded-lg border border-neutral-200 px-3 py-2.5 outline-none focus:border-[#8f172b]" />
 				</label>
