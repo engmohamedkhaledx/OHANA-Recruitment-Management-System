@@ -147,13 +147,17 @@ export default function Applicants() {
 			.some(value => (value || "").toLowerCase().includes(query.toLowerCase())),
 	), [items, query, status, department]);
 
-	async function updateStatus(id: string, next: ApplicantStatus) {
-		const { error: updateError } = await supabaseBrowser().from("applicants").update({ status: next }).eq("id", id);
+	async function updateDepartmentDecision(
+		id: string,
+		field: "preferred_department_status" | "second_choice_department_status",
+		next: DepartmentDecision,
+	) {
+		const { error: updateError } = await supabaseBrowser().from("applicants").update({ [field]: next }).eq("id", id);
 		if (updateError) {
 			setError(updateError.message);
 			return;
 		}
-		setItems(previous => previous.map(applicant => applicant.id === id ? { ...applicant, status: next } : applicant));
+		setItems(previous => previous.map(applicant => applicant.id === id ? { ...applicant, [field]: next } : applicant));
 	}
 
 	function exportCsv() {
@@ -209,7 +213,7 @@ export default function Applicants() {
 			<div className="overflow-x-auto">
 				<table className="w-full min-w-[900px] text-sm">
 					<thead className="bg-[#faf9f8] text-xs text-neutral-500"><tr className="text-left">
-						<th className="p-4 font-medium">Applicant</th><th className="p-4 font-medium">University ID</th><th className="p-4 font-medium">Faculty / Level</th><th className="p-4 font-medium">Department choices</th><th className="p-4 font-medium">Status</th>
+						<th className="p-4 font-medium">Applicant</th><th className="p-4 font-medium">University ID</th><th className="p-4 font-medium">Faculty / Level</th><th className="p-4 font-medium">Department choices</th><th className="p-4 font-medium">Department decisions</th>
 					</tr></thead>
 					<tbody>
 						{loading ? <tr><td colSpan={5} className="p-10 text-center text-neutral-400">Loading applicants…</td></tr> : filtered.map(applicant => <tr key={applicant.id} className="border-t border-neutral-100 hover:bg-neutral-50/70">
@@ -225,9 +229,23 @@ export default function Applicants() {
 								{applicant.preferred_department && <div className="mt-1 text-xs text-neutral-400">1st choice · {DEPARTMENT_DECISION_LABELS[applicant.preferred_department_status]}</div>}
 								{applicant.second_choice_department && <><div className="mt-2">{applicant.second_choice_department}</div><div className="mt-1 text-xs text-neutral-400">2nd choice · {DEPARTMENT_DECISION_LABELS[applicant.second_choice_department_status]}</div></>}
 							</td>
-							<td className="p-4"><select aria-label={`Status for ${applicant.full_name}`} value={applicant.status} onChange={event => void updateStatus(applicant.id, event.target.value as ApplicantStatus)} className="max-w-[180px] rounded-lg border border-neutral-200 bg-white px-2 py-2 text-xs">
-								{statuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-							</select></td>
+							<td className="p-4">
+								<div className="space-y-2">
+									{applicant.preferred_department && <label className="block text-xs text-neutral-500">
+										1st choice · {applicant.preferred_department}
+										<select aria-label={`Decision for ${applicant.full_name} in ${applicant.preferred_department}`} value={applicant.preferred_department_status} onChange={event => void updateDepartmentDecision(applicant.id, "preferred_department_status", event.target.value as DepartmentDecision)} className="mt-1 block w-full min-w-[155px] rounded-lg border border-neutral-200 bg-white px-2 py-2 text-xs">
+											{Object.entries(DEPARTMENT_DECISION_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+										</select>
+									</label>}
+									{applicant.second_choice_department && <label className="block text-xs text-neutral-500">
+										2nd choice · {applicant.second_choice_department}
+										<select aria-label={`Decision for ${applicant.full_name} in ${applicant.second_choice_department}`} value={applicant.second_choice_department_status} onChange={event => void updateDepartmentDecision(applicant.id, "second_choice_department_status", event.target.value as DepartmentDecision)} className="mt-1 block w-full min-w-[155px] rounded-lg border border-neutral-200 bg-white px-2 py-2 text-xs">
+											{Object.entries(DEPARTMENT_DECISION_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+										</select>
+									</label>}
+									{!applicant.preferred_department && !applicant.second_choice_department && <span className="text-neutral-400">—</span>}
+								</div>
+							</td>
 						</tr>)}
 						{!loading && !error && filtered.length === 0 && <tr><td colSpan={5} className="p-10 text-center text-neutral-400">{items.length === 0 ? "No applicants are visible. Confirm the import is complete and your account has an authorized role." : "No applicants match the current search or status filter."}</td></tr>}
 					</tbody>
