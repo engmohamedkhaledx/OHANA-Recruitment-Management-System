@@ -21,7 +21,13 @@ const recommendationLabels: Record<string, string> = {
 };
 
 const scoreFields = ["communication", "teamwork", "problem_solving", "commitment", "creativity", "department_knowledge"] as const;
-type ApplicantRow = { status: ApplicantStatus; preferred_department: string | null; second_choice_department: string | null };
+type ApplicantRow = {
+	status: ApplicantStatus;
+	preferred_department: string | null;
+	preferred_department_status: "pending" | "accepted" | "rejected";
+	second_choice_department: string | null;
+	second_choice_department_status: "pending" | "accepted" | "rejected";
+};
 type EvaluationRow = {
 	recommendation: keyof typeof recommendationLabels;
 	communication: number;
@@ -73,7 +79,7 @@ export default function ReportsPage() {
 				}
 
 				const [applicantResult, interviewResult, evaluationResult] = await Promise.all([
-					db.from("applicants").select("status,preferred_department,second_choice_department"),
+					db.from("applicants").select("status,preferred_department,preferred_department_status,second_choice_department,second_choice_department_status"),
 					db.from("interviews").select("status"),
 					db.from("evaluations").select("recommendation,communication,teamwork,problem_solving,commitment,creativity,department_knowledge"),
 				]);
@@ -118,6 +124,13 @@ export default function ReportsPage() {
 		return counts;
 	}, {});
 	const accepted = statusCounts.accepted ?? 0;
+	const acceptedDepartments = applicants.reduce((count, applicant) =>
+		count
+		+ Number(Boolean(applicant.preferred_department) && applicant.preferred_department_status === "accepted")
+		+ Number(Boolean(applicant.second_choice_department)
+			&& applicant.second_choice_department !== applicant.preferred_department
+			&& applicant.second_choice_department_status === "accepted"),
+	0);
 	const averageScore = evaluations.length
 		? evaluations.reduce((total, evaluation) => total + scoreFields.reduce((sum, field) => sum + evaluation[field], 0), 0) / (evaluations.length * scoreFields.length)
 		: 0;
@@ -140,11 +153,12 @@ export default function ReportsPage() {
 
 		{error && <p role="alert" className="mb-5 rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>}
 		{loading ? <p className="rounded-2xl border border-[#ece8e5] bg-white p-8 text-center text-sm text-neutral-500">Loading recruitment reports…</p> : <>
-			<div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4 sm:gap-4">
+			<div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5 sm:gap-4">
 				{[
 					{ label: "Applicants", value: applicants.length },
 					{ label: "Interviews", value: interviews.length },
-					{ label: "Accepted", value: accepted },
+					{ label: "Accepted applicants", value: accepted },
+					{ label: "Accepted departments", value: acceptedDepartments },
 					{ label: "Average evaluation", value: evaluations.length ? `${averageScore.toFixed(1)} / 10` : "—" },
 				].map((metric) => <article key={metric.label} className="rounded-2xl border border-[#ece8e5] bg-white p-4 sm:p-5">
 					<p className="text-sm text-neutral-500">{metric.label}</p>

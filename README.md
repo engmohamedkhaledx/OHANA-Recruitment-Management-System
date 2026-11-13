@@ -6,6 +6,7 @@ A Next.js + Supabase recruitment workspace for OHANA 2026/2027.
 - Branded dashboard and applicant directory
 - Search, status filtering and CSV export
 - Applicant lifecycle status management
+- Independent acceptance decisions for each department choice
 - Supabase schema for profiles, departments, applicants, panel interviews, panelists, evaluations and audit logs
 - Row Level Security policies and role model
 - Import CSV generated from the supplied Excel workbook (**93 applicants**)
@@ -46,6 +47,8 @@ The import uses `application_id` as a unique key and ignores duplicates, so re-r
 - `interviewer`: assigned panel and own evaluation access
 
 Navigation is limited by role: super admins and presidents can access all sections; vice presidents and HR can access Overview, Applicants, Interviews, Departments, and Reports; department heads and interviewers can access Overview, Applicants, Interviews, and Departments. Presidents can view the team roster, while only super admins can invite, create, or change team accounts. Department and report totals use only records visible to the signed-in account under Supabase Row Level Security.
+
+Each applicant's first- and second-choice departments have independent decisions (pending, accepted, or rejected). Apply migration `0007_department_decisions.sql` to add these fields. Department summaries count accepted applicants according to the decision for that department; overall applicant status remains a separate recruitment-pipeline status.
 
 Team invitations and role assignment are handled by server-only routes that verify the caller is an active super admin. A super admin can either send an email invitation or provide an initial password when creating a new account; share any initial password with the user through a secure channel. The service-role key must remain server-side. Existing accounts' roles are not editable from the UI; update them only through an authorized administrative procedure.
 

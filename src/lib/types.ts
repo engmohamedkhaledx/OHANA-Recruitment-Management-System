@@ -6,4 +6,10 @@ export const STATUS_LABELS: Record<ApplicantStatus,string> = {
   interview_scheduled:"Interview scheduled", interview_completed:"Interview completed",
   accepted:"Accepted", rejected:"Rejected", on_hold:"On hold"
 };
+export type DepartmentDecision = "pending" | "accepted" | "rejected";
+export const DEPARTMENT_DECISION_LABELS: Record<DepartmentDecision, string> = {
+  pending: "Pending decision",
+  accepted: "Accepted",
+  rejected: "Rejected",
+};
 export type AppRole = "super_admin" | "president" | "vice_president" | "hr" | "department_head" | "interviewer";

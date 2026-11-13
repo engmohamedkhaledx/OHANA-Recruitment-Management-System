@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
 import { supabaseBrowser } from "@/lib/supabase";
-import type { ApplicantStatus, AppRole } from "@/lib/types";
+import type { AppRole, DepartmentDecision } from "@/lib/types";
 
 type Department = { id: string; name: string };
 type Applicant = {
-	status: ApplicantStatus;
 	preferred_department: string | null;
+	preferred_department_status: DepartmentDecision;
 	second_choice_department: string | null;
+	second_choice_department_status: DepartmentDecision;
 };
 type DepartmentSummary = Department & {
 	applicants: number;
@@ -45,7 +46,7 @@ export default function DepartmentsPage() {
 
 				const [departmentResult, applicantResult] = await Promise.all([
 					db.from("departments").select("id,name").eq("is_active", true).order("name"),
-					db.from("applicants").select("status,preferred_department,second_choice_department"),
+					db.from("applicants").select("preferred_department,preferred_department_status,second_choice_department,second_choice_department_status"),
 				]);
 				if (departmentResult.error) throw new Error(departmentResult.error.message);
 				if (applicantResult.error) throw new Error(applicantResult.error.message);
@@ -71,7 +72,10 @@ export default function DepartmentsPage() {
 							applicant.preferred_department !== department.name &&
 							applicant.second_choice_department === department.name
 						).length,
-						accepted: matchingApplicants.filter((applicant) => applicant.status === "accepted").length,
+						accepted: matchingApplicants.filter((applicant) =>
+							(applicant.preferred_department === department.name && applicant.preferred_department_status === "accepted") ||
+							(applicant.second_choice_department === department.name && applicant.second_choice_department_status === "accepted")
+						).length,
 					};
 				}));
 			} catch (loadError) {

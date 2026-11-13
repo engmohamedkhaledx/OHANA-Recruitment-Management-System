@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import { supabaseBrowser } from "@/lib/supabase";
-import { ApplicantStatus, STATUS_LABELS } from "@/lib/types";
+import { ApplicantStatus, DepartmentDecision, DEPARTMENT_DECISION_LABELS, STATUS_LABELS } from "@/lib/types";
 import { Search, Download, RefreshCw, CalendarPlus, UserPlus, X } from "lucide-react";
 
 type Applicant = {
@@ -18,6 +18,8 @@ type Applicant = {
 	level: string | null;
 	preferred_department: string | null;
 	second_choice_department: string | null;
+	preferred_department_status: DepartmentDecision;
+	second_choice_department_status: DepartmentDecision;
 	status: ApplicantStatus;
 	created_at: string;
 };
@@ -155,7 +157,7 @@ export default function Applicants() {
 	}
 
 	function exportCsv() {
-		const columns = ["full_name", "email", "phone", "university_id", "faculty", "level", "preferred_department", "second_choice_department", "status"] as const;
+		const columns = ["full_name", "email", "phone", "university_id", "faculty", "level", "preferred_department", "preferred_department_status", "second_choice_department", "second_choice_department_status", "status"] as const;
 		const csv = [
 			columns.join(","),
 			...filtered.map(applicant => columns.map(column =>
@@ -218,7 +220,11 @@ export default function Applicants() {
 							</td>
 							<td className="p-4 text-neutral-500">{applicant.university_id || "—"}</td>
 							<td className="p-4"><div>{applicant.faculty || "—"}</div><div className="mt-1 text-xs text-neutral-400">Level {applicant.level || "—"}</div></td>
-							<td className="p-4"><div>{applicant.preferred_department || "—"}</div><div className="mt-1 text-xs text-neutral-400">2nd: {applicant.second_choice_department || "—"}</div></td>
+							<td className="p-4">
+								<div>{applicant.preferred_department || "—"}</div>
+								{applicant.preferred_department && <div className="mt-1 text-xs text-neutral-400">1st choice · {DEPARTMENT_DECISION_LABELS[applicant.preferred_department_status]}</div>}
+								{applicant.second_choice_department && <><div className="mt-2">{applicant.second_choice_department}</div><div className="mt-1 text-xs text-neutral-400">2nd choice · {DEPARTMENT_DECISION_LABELS[applicant.second_choice_department_status]}</div></>}
+							</td>
 							<td className="p-4"><select aria-label={`Status for ${applicant.full_name}`} value={applicant.status} onChange={event => void updateStatus(applicant.id, event.target.value as ApplicantStatus)} className="max-w-[180px] rounded-lg border border-neutral-200 bg-white px-2 py-2 text-xs">
 								{statuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
 							</select></td>

@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import AppShell from "@/components/AppShell";
 import { supabaseBrowser } from "@/lib/supabase";
-import { STATUS_LABELS, type ApplicantStatus, type AppRole } from "@/lib/types";
+import { DEPARTMENT_DECISION_LABELS, STATUS_LABELS, type ApplicantStatus, type AppRole, type DepartmentDecision } from "@/lib/types";
 import { ArrowLeft, Download, FileUp, Trash2 } from "lucide-react";
 
 const bucket = "ohana-applicant-files";
@@ -28,6 +28,8 @@ export default function ApplicantDetailPage() {
 	const [applicant, setApplicant] = useState<any>(null);
 	const [notes, setNotes] = useState("");
 	const [status, setStatus] = useState<ApplicantStatus>("new");
+	const [preferredDepartmentStatus, setPreferredDepartmentStatus] = useState<DepartmentDecision>("pending");
+	const [secondChoiceDepartmentStatus, setSecondChoiceDepartmentStatus] = useState<DepartmentDecision>("pending");
 	const [interviews, setInterviews] = useState<any[]>([]);
 	const [attachments, setAttachments] = useState<any[]>([]);
 	const [attachmentsError, setAttachmentsError] = useState("");
@@ -66,6 +68,8 @@ export default function ApplicantDetailPage() {
 			setApplicant(applicantData);
 			setNotes(applicantData.internal_notes ?? "");
 			setStatus(applicantData.status);
+			setPreferredDepartmentStatus(applicantData.preferred_department_status ?? "pending");
+			setSecondChoiceDepartmentStatus(applicantData.second_choice_department_status ?? "pending");
 			setInterviews(interviewData ?? []);
 			setAttachments(attachmentData ?? []);
 			if (attachmentError) {
@@ -94,9 +98,14 @@ export default function ApplicantDetailPage() {
 		setBusy(true);
 		setError("");
 		setMessage("");
-		const { error: saveError } = await supabaseBrowser().from("applicants").update({ internal_notes: notes, status }).eq("id", applicantId);
+		const { error: saveError } = await supabaseBrowser().from("applicants").update({
+			internal_notes: notes,
+			status,
+			preferred_department_status: preferredDepartmentStatus,
+			second_choice_department_status: secondChoiceDepartmentStatus,
+		}).eq("id", applicantId);
 		if (saveError) setError(saveError.message);
-		else setMessage("Applicant notes and status saved.");
+		else setMessage("Applicant updates saved.");
 		setBusy(false);
 	}
 
@@ -239,10 +248,30 @@ export default function ApplicantDetailPage() {
 						{applicant.why_join && <div className="mt-5 border-t border-neutral-100 pt-4"><p className="text-xs text-neutral-500">Why join OHANA</p><p className="mt-1 whitespace-pre-wrap text-sm">{applicant.why_join}</p></div>}
 					</section>
 
+					<form onSubmit={isManager ? saveApplicant : undefined} className="space-y-5 sm:space-y-8">
+					<section className="rounded-2xl border border-[#ece8e5] bg-white p-4 sm:p-6">
+						<h2 className="mb-1 font-semibold">Department decisions</h2>
+						<p className="mb-4 text-sm text-neutral-500">Set a separate outcome for each department choice.</p>
+						<div className="grid gap-4 sm:grid-cols-2">
+							{applicant.preferred_department && <label className="text-sm font-medium">1st choice · {applicant.preferred_department}
+								<select disabled={!isManager} value={preferredDepartmentStatus} onChange={(event) => setPreferredDepartmentStatus(event.target.value as DepartmentDecision)} className="mt-1.5 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-sm disabled:bg-neutral-50">
+									{Object.entries(DEPARTMENT_DECISION_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+								</select>
+							</label>}
+							{applicant.second_choice_department && <label className="text-sm font-medium">2nd choice · {applicant.second_choice_department}
+								<select disabled={!isManager} value={secondChoiceDepartmentStatus} onChange={(event) => setSecondChoiceDepartmentStatus(event.target.value as DepartmentDecision)} className="mt-1.5 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-sm disabled:bg-neutral-50">
+									{Object.entries(DEPARTMENT_DECISION_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+								</select>
+							</label>}
+							{!applicant.preferred_department && !applicant.second_choice_department && <p className="text-sm text-neutral-500">No department choices were recorded.</p>}
+						</div>
+					</section>
+
 					<section className="rounded-2xl border border-[#ece8e5] bg-white p-4 sm:p-6">
 						<h2 className="mb-4 font-semibold">Internal notes</h2>
-						{isManager ? <form onSubmit={saveApplicant}><textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={5} maxLength={10000} className="w-full rounded-lg border border-neutral-200 p-3 text-sm outline-none focus:border-[#8f172b]" placeholder="Recruitment notes…"/><button disabled={busy} className="mt-3 rounded-lg bg-[#8f172b] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60">Save notes and status</button></form> : <p className="whitespace-pre-wrap text-sm text-neutral-600">{notes || "No internal notes."}</p>}
+						{isManager ? <><textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={5} maxLength={10000} className="w-full rounded-lg border border-neutral-200 p-3 text-sm outline-none focus:border-[#8f172b]" placeholder="Recruitment notes…"/><button disabled={busy} className="mt-3 rounded-lg bg-[#8f172b] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60">Save applicant updates</button></> : <p className="whitespace-pre-wrap text-sm text-neutral-600">{notes || "No internal notes."}</p>}
 					</section>
+					</form>
 
 					<section className="rounded-2xl border border-[#ece8e5] bg-white p-4 sm:p-6">
 						<div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold">Attachments</h2>{isManager && !attachmentsError && <form onSubmit={uploadAttachment} className="flex items-center gap-2"><label className="flex cursor-pointer items-center gap-2 rounded-lg border border-neutral-200 px-3 py-2 text-xs font-medium"><FileUp size={15}/>Add file<input required name="attachment" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" className="sr-only"/></label><button disabled={busy} className="rounded-lg bg-[#8f172b] px-3 py-2 text-xs font-semibold text-white disabled:opacity-60">Upload</button></form>}</div>
