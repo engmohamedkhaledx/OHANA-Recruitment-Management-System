@@ -181,7 +181,7 @@ export default function Applicants() {
 			<div>
 				<p className="mb-2 text-xs font-bold tracking-[.2em] text-[#8f172b]">CANDIDATE DATABASE</p>
 				<h1 className="text-2xl font-semibold sm:text-3xl">Applicants</h1>
-				<p className="mt-2 text-sm text-neutral-500">{items.length} applicants in the recruitment database</p>
+				<p className="mt-2 text-sm text-neutral-500">{filtered.length} of {items.length} applicants shown</p>
 			</div>
 			<div className="flex flex-wrap gap-2">
 				{isSuperAdmin && <button type="button" onClick={() => { setMessage(""); setShowAddForm(true); }} className="rounded-xl bg-[#8f172b] px-4 py-3 text-sm font-semibold text-white hover:bg-[#741224]">
@@ -213,15 +213,16 @@ export default function Applicants() {
 			<div className="overflow-x-auto">
 				<table className="w-full min-w-[900px] text-sm">
 					<thead className="bg-[#faf9f8] text-xs text-neutral-500"><tr className="text-left">
-						<th className="p-4 font-medium">Applicant</th><th className="p-4 font-medium">University ID</th><th className="p-4 font-medium">Faculty / Level</th><th className="p-4 font-medium">Department choices</th><th className="p-4 font-medium">Department decisions</th>
+						<th className="p-4 font-medium">Applicant</th><th className="p-4 font-medium">Status</th><th className="p-4 font-medium">University ID</th><th className="p-4 font-medium">Faculty / Level</th><th className="p-4 font-medium">Department choices</th><th className="p-4 font-medium">Department decisions</th>
 					</tr></thead>
 					<tbody>
-						{loading ? <tr><td colSpan={5} className="p-10 text-center text-neutral-400">Loading applicants…</td></tr> : filtered.map(applicant => <tr key={applicant.id} className="border-t border-neutral-100 hover:bg-neutral-50/70">
+						{loading ? <tr><td colSpan={6} className="p-10 text-center text-neutral-400">Loading applicants…</td></tr> : filtered.map(applicant => <tr key={applicant.id} className="border-t border-neutral-100 hover:bg-neutral-50/70">
 							<td className="p-4">
 								<Link href={`/applicants/${applicant.id}`} className="font-semibold text-[#8f172b] hover:underline">{applicant.full_name}</Link>
 								<div className="mt-1 text-xs text-neutral-400">{applicant.email || "No email"} · {applicant.phone || "No phone"}</div>
 								{canManage && <Link href={`/applicants/${applicant.id}`} className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#8f172b]"><CalendarPlus size={14} />Schedule interview</Link>}
 							</td>
+							<td className="p-4"><span className="inline-flex rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium">{STATUS_LABELS[applicant.status] || applicant.status}</span></td>
 							<td className="p-4 text-neutral-500">{applicant.university_id || "—"}</td>
 							<td className="p-4"><div>{applicant.faculty || "—"}</div><div className="mt-1 text-xs text-neutral-400">Level {applicant.level || "—"}</div></td>
 							<td className="p-4">
@@ -247,7 +248,7 @@ export default function Applicants() {
 								</div>
 							</td>
 						</tr>)}
-						{!loading && !error && filtered.length === 0 && <tr><td colSpan={5} className="p-10 text-center text-neutral-400">{items.length === 0 ? "No applicants are visible. Confirm the import is complete and your account has an authorized role." : "No applicants match the current search or status filter."}</td></tr>}
+						{!loading && !error && filtered.length === 0 && <tr><td colSpan={6} className="p-10 text-center text-neutral-400">{items.length === 0 ? "No applicants are visible. Confirm the import is complete and your account has an authorized role." : "No applicants match the current search or filters."}</td></tr>}
 					</tbody>
 				</table>
 			</div>
