@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import { supabaseBrowser } from "@/lib/supabase";
-import { ApplicantStatus, DepartmentDecision, DEPARTMENT_DECISION_LABELS, STATUS_LABELS } from "@/lib/types";
+import { ApplicantStatus, DepartmentDecision, DEPARTMENT_DECISION_LABELS } from "@/lib/types";
 import { Search, Download, RefreshCw, CalendarPlus, UserPlus, X } from "lucide-react";
 
 type Applicant = {
@@ -49,13 +49,13 @@ const emptyDraft: ApplicantDraft = {
 	previous_experience: "",
 	why_join: "",
 };
-const statuses = Object.entries(STATUS_LABELS) as [ApplicantStatus, string][];
+const decisions = Object.entries(DEPARTMENT_DECISION_LABELS) as [DepartmentDecision, string][];
 const inputClass = "w-full rounded-xl border border-neutral-200 px-3 py-2.5 text-sm outline-none focus:border-[#8f172b]";
 
 export default function Applicants() {
 	const [items, setItems] = useState<Applicant[]>([]);
 	const [query, setQuery] = useState("");
-	const [status, setStatus] = useState("all");
+	const [decision, setDecision] = useState<DepartmentDecision | "all">("all");
 	const [department, setDepartment] = useState("all");
 	const [canManage, setCanManage] = useState(false);
 	const [isSuperAdmin, setIsSuperAdmin] = useState(false);
@@ -141,11 +141,13 @@ export default function Applicants() {
 		[items],
 	);
 	const filtered = useMemo(() => items.filter(applicant =>
-		(status === "all" || applicant.status === status)
+		(decision === "all"
+			|| (Boolean(applicant.preferred_department) && applicant.preferred_department_status === decision)
+			|| (Boolean(applicant.second_choice_department) && applicant.second_choice_department_status === decision))
 		&& (department === "all" || applicant.preferred_department === department || applicant.second_choice_department === department)
 		&& [applicant.full_name, applicant.email, applicant.phone, applicant.university_id, applicant.preferred_department, applicant.second_choice_department, applicant.faculty]
 			.some(value => (value || "").toLowerCase().includes(query.toLowerCase())),
-	), [items, query, status, department]);
+	), [items, query, decision, department]);
 
 	async function updateDepartmentDecision(
 		id: string,
@@ -202,8 +204,8 @@ export default function Applicants() {
 			<select aria-label="Filter by department" value={department} onChange={event => setDepartment(event.target.value)} className="min-w-0 max-w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm">
 				<option value="all">All departments</option>{departments.map(value => <option key={value} value={value}>{value}</option>)}
 			</select>
-			<select aria-label="Filter by status" value={status} onChange={event => setStatus(event.target.value)} className="min-w-0 max-w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm">
-				<option value="all">All statuses</option>{statuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+			<select aria-label="Filter by department decision" value={decision} onChange={event => setDecision(event.target.value as DepartmentDecision | "all")} className="min-w-0 max-w-full rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm">
+				<option value="all">All decisions</option>{decisions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
 			</select>
 			<button type="button" aria-label="Refresh applicants" onClick={() => void load()} className="rounded-xl border border-neutral-200 px-3 py-2.5 text-sm"><RefreshCw size={16} /></button>
 		</div>
@@ -213,16 +215,15 @@ export default function Applicants() {
 			<div className="overflow-x-auto">
 				<table className="w-full min-w-[900px] text-sm">
 					<thead className="bg-[#faf9f8] text-xs text-neutral-500"><tr className="text-left">
-						<th className="p-4 font-medium">Applicant</th><th className="p-4 font-medium">Status</th><th className="p-4 font-medium">University ID</th><th className="p-4 font-medium">Faculty / Level</th><th className="p-4 font-medium">Department choices</th><th className="p-4 font-medium">Department decisions</th>
+						<th className="p-4 font-medium">Applicant</th><th className="p-4 font-medium">University ID</th><th className="p-4 font-medium">Faculty / Level</th><th className="p-4 font-medium">Department choices</th><th className="p-4 font-medium">Department decisions</th>
 					</tr></thead>
 					<tbody>
-						{loading ? <tr><td colSpan={6} className="p-10 text-center text-neutral-400">Loading applicants…</td></tr> : filtered.map(applicant => <tr key={applicant.id} className="border-t border-neutral-100 hover:bg-neutral-50/70">
+						{loading ? <tr><td colSpan={5} className="p-10 text-center text-neutral-400">Loading applicants…</td></tr> : filtered.map(applicant => <tr key={applicant.id} className="border-t border-neutral-100 hover:bg-neutral-50/70">
 							<td className="p-4">
 								<Link href={`/applicants/${applicant.id}`} className="font-semibold text-[#8f172b] hover:underline">{applicant.full_name}</Link>
 								<div className="mt-1 text-xs text-neutral-400">{applicant.email || "No email"} · {applicant.phone || "No phone"}</div>
 								{canManage && <Link href={`/applicants/${applicant.id}`} className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#8f172b]"><CalendarPlus size={14} />Schedule interview</Link>}
 							</td>
-							<td className="p-4"><span className="inline-flex rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium">{STATUS_LABELS[applicant.status] || applicant.status}</span></td>
 							<td className="p-4 text-neutral-500">{applicant.university_id || "—"}</td>
 							<td className="p-4"><div>{applicant.faculty || "—"}</div><div className="mt-1 text-xs text-neutral-400">Level {applicant.level || "—"}</div></td>
 							<td className="p-4">
@@ -248,7 +249,7 @@ export default function Applicants() {
 								</div>
 							</td>
 						</tr>)}
-						{!loading && !error && filtered.length === 0 && <tr><td colSpan={6} className="p-10 text-center text-neutral-400">{items.length === 0 ? "No applicants are visible. Confirm the import is complete and your account has an authorized role." : "No applicants match the current search or filters."}</td></tr>}
+						{!loading && !error && filtered.length === 0 && <tr><td colSpan={5} className="p-10 text-center text-neutral-400">{items.length === 0 ? "No applicants are visible. Confirm the import is complete and your account has an authorized role." : "No applicants match the current search or filters."}</td></tr>}
 					</tbody>
 				</table>
 			</div>
