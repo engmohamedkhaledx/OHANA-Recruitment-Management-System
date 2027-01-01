@@ -55,6 +55,39 @@ Team invitations and role assignment are handled by server-only routes that veri
 ## Panel interview data model
 Each interview belongs to one applicant. `interview_panelists` assigns multiple interviewers to the same interview. Each panelist submits one evaluation with six 1–10 criteria, strengths, weaknesses, notes and a recommendation. Unique constraints prevent duplicate panel assignments and duplicate evaluations per interviewer/interview.
 
+## Public website application synchronization
+
+The OHANA CLUB public website is the sole source of new applications. Its transactional outbox sends newly submitted records to this receiver:
+
+```text
+Applicant browser
+    │ submit (existing form)
+    ▼
+Project A: recruitment_applications ── insert trigger ──► durable sync outbox
+    │                                                       │ server-side dispatch
+    │                                                       ▼
+    └──────────────────────────────────────────────► Tracker integration route
+                                                        │ service-role insert
+                                                        ▼
+                                               Project B: applicants
+```
+
+The receiver is `POST /api/integrations/ohana-applicants`. It accepts only the field mapping from the public application, checks `Authorization: Bearer ...`, and inserts using `application_id` as the unique idempotency key. A repeat request does not overwrite status, interview, evaluation, or department-decision data. No tracker decisions or statuses are sent back to Project A. The route requires the server-only `OHANA_SOURCE_SYNC_SECRET` environment variable. Set it to the same random value as `OHANA_TRACKER_SYNC_SECRET` in the public website deployment; use at least 32 random characters and never use a `NEXT_PUBLIC_` name.
+
+Apply the public website's `supabase/migrations/20261230233000_recruitment_sync_outbox.sql` to Project A after confirming its `public.recruitment_applications` table exists. The trigger queues only new inserts and does not change application-table RLS. Project B needs no new database migration: migration `0001` already defines unique `applicants.application_id`, and `0003` grants the service role the needed insert permission.
+
+The source site's Applications admin page displays pending/failed counts and can retry up to 10 queued records per click. A target outage does not roll back the source application. Vercel route invocations and Supabase database/API quotas still apply; this implementation uses no external automation provider and is not quota-free or unlimited.
+
+### Deployment and verification
+
+1. Apply the public website outbox migration to Project A after confirming the existing application table.
+2. Deploy this Tracker project with the existing `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and server-only `SUPABASE_SERVICE_ROLE_KEY`, plus `OHANA_SOURCE_SYNC_SECRET`. Generate the shared secret with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` and set the exact same value in both projects.
+3. Configure the public website with `OHANA_TRACKER_SYNC_URL=https://ohana-tracker.vercel.app/api/integrations/ohana-applicants` and `OHANA_TRACKER_SYNC_SECRET` set to the same random value as `OHANA_SOURCE_SYNC_SECRET`. Redeploy both Vercel projects after environment changes.
+4. On staging, test a new submission, repeat a dispatch with the same `application_id`, and verify that the second request does not replace tracker-owned fields. Make the receiver unavailable or use a wrong secret, verify the source row remains saved and retryable, then restore configuration and retry from the source admin page.
+5. Test the existing Tracker roles using their current accounts; the receiver adds no authenticated-user policies and does not change Board workflows.
+
+For rollback, redeploy the previous app versions and disable dispatch. Preserve the Project A outbox until pending/failed payloads have been reviewed or retried. Remove only the new source trigger/function/outbox after confirming it is safe; never delete applicant records to roll back this integration.
+
 ## Production launch checklist
 - Configure Supabase Auth email/SMTP, redirect URLs and password policies.
 - Restrict allowed origins and configure Vercel environment variables.
